@@ -654,7 +654,7 @@ Layer:
                 JOIN planet_osm_line l
                   ON ST_DWithin(p.way, l.way, 0.1) -- Assumes Mercator
               WHERE p.highway IN ('turning_circle', 'turning_loop', 'mini_roundabout')
-                AND l.highway IN ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'track')
+                AND l.highway IN ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'busway', 'track')
                 AND l.way && !bbox!
                 AND p.way && !bbox! -- Both conditions are necessary for good index usage, even with the DWithin above
               ) _
@@ -674,14 +674,14 @@ Layer:
         (SELECT
             way,
             COALESCE((
-              'highway_' || (CASE WHEN highway IN ('pedestrian', 'footway', 'service', 'platform') THEN highway END)),
+              'highway_' || (CASE WHEN highway IN ('pedestrian', 'footway', 'service', 'busway', 'platform') THEN highway END)),
               ('railway_' || (CASE WHEN (railway IN ('platform')
                               AND (tags->'location' NOT IN ('underground') OR (tags->'location') IS NULL)
                               AND (tunnel NOT IN ('yes', 'building_passage', 'avalanche_protector') OR tunnel IS NULL))
                               THEN railway END))
             ) AS feature
           FROM planet_osm_polygon
-          WHERE highway IN ('pedestrian', 'footway', 'service', 'platform')
+          WHERE highway IN ('pedestrian', 'footway', 'service', 'busway', 'platform')
             OR (railway IN ('platform')
                 AND (tags->'location' NOT IN ('underground') OR (tags->'location') IS NULL)
                 AND (tunnel NOT IN ('yes', 'building_passage', 'avalanche_protector') OR tunnel IS NULL))
@@ -791,7 +791,7 @@ Layer:
         (SELECT
             way,
             COALESCE(
-              ('highway_' || (CASE WHEN highway IN ('pedestrian', 'footway', 'service', 'living_street',
+              ('highway_' || (CASE WHEN highway IN ('pedestrian', 'footway', 'service', 'busway', 'living_street',
                                                     'platform', 'services') THEN highway END)),
               ('railway_' || (CASE WHEN (railway IN ('platform')
                               AND (tags->'location' NOT IN ('underground') OR (tags->'location') IS NULL)
@@ -806,7 +806,7 @@ Layer:
               ELSE NULL
             END AS int_surface
           FROM planet_osm_polygon
-          WHERE highway IN ('pedestrian', 'footway', 'service', 'living_street', 'platform', 'services')
+          WHERE highway IN ('pedestrian', 'footway', 'service', 'busway', 'living_street', 'platform', 'services')
             OR (railway IN ('platform')
                 AND (tags->'location' NOT IN ('underground') OR (tags->'location') IS NULL)
                 AND (tunnel NOT IN ('yes', 'building_passage', 'avalanche_protector') OR tunnel IS NULL))
@@ -1973,7 +1973,7 @@ Layer:
           FROM planet_osm_polygon
           WHERE ST_PointOnSurface(way) && !bbox!
             AND name IS NOT NULL
-            AND (highway IN ('pedestrian', 'footway', 'service', 'living_street', 'platform')
+            AND (highway IN ('pedestrian', 'footway', 'service', 'busway', 'living_street', 'platform')
               OR (railway IN ('platform')
                   AND (tags->'location' NOT IN ('underground') OR (tags->'location') IS NULL)
                   AND (tunnel NOT IN ('yes', 'building_passage', 'avalanche_protector') OR tunnel IS NULL)
@@ -2002,7 +2002,7 @@ Layer:
             END AS oneway
           FROM planet_osm_line l
           WHERE highway IN ('motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary',
-                            'tertiary_link', 'residential', 'unclassified', 'road', 'service', 'pedestrian', 'raceway', 'living_street', 'construction', 'bus_guideway')
+                            'tertiary_link', 'residential', 'unclassified', 'road', 'service', 'busway', 'pedestrian', 'raceway', 'living_street', 'construction', 'bus_guideway')
             AND (name IS NOT NULL
               OR oneway IN ('yes', '-1')
               OR junction IN ('roundabout'))
